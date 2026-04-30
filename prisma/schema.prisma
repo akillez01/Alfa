@@ -1,0 +1,27 @@
+generator client { provider = "prisma-client-js" }
+datasource db { provider = "postgresql" url = env("DATABASE_URL") }
+
+enum LeadStage { NOVO QUALIFICACAO DIAGNOSTICO PROPOSTA_ENVIADA NEGOCIACAO FECHADO_GANHO FECHADO_PERDIDO INSTALACAO_AGENDADA POS_VENDA }
+enum ProposalStatus { DRAFT PENDING_APPROVAL SENT APPROVED REJECTED }
+enum ContentStatus { DRAFT APPROVED PUBLISHED }
+
+model User { id String @id @default(cuid()) name String email String @unique passwordHash String roleId String role Role @relation(fields:[roleId],references:[id]) leads Lead[] createdAt DateTime @default(now()) }
+model Role { id String @id @default(cuid()) name String @unique users User[] permissions RolePermission[] }
+model Permission { id String @id @default(cuid()) key String @unique roles RolePermission[] }
+model RolePermission { roleId String permissionId String role Role @relation(fields:[roleId],references:[id]) permission Permission @relation(fields:[permissionId],references:[id]) @@id([roleId,permissionId]) }
+model Customer { id String @id @default(cuid()) name String phone String email String? city String? state String? leads Lead[] orders Order[] }
+model Lead { id String @id @default(cuid()) name String phone String email String? city String? state String? usageType String? installationLocation String? stablePower Boolean? skyVisibility Boolean? urgency String? estimatedBudget Float? source String score Int @default(0) stage LeadStage @default(NOVO) assignedToId String? assignedTo User? @relation(fields:[assignedToId],references:[id]) customerId String? customer Customer? @relation(fields:[customerId],references:[id]) createdAt DateTime @default(now()) }
+model ProductCategory { id String @id @default(cuid()) name String products Product[] }
+model Product { id String @id @default(cuid()) name String sku String @unique description String? price Float promoPrice Float? stock Int @default(0) isService Boolean @default(false) isVisible Boolean @default(true) isFeatured Boolean @default(false) categoryId String? category ProductCategory? @relation(fields:[categoryId],references:[id]) createdAt DateTime @default(now()) }
+model Order { id String @id @default(cuid()) customerId String customer Customer @relation(fields:[customerId],references:[id]) total Float status String createdAt DateTime @default(now()) items OrderItem[] }
+model OrderItem { id String @id @default(cuid()) orderId String order Order @relation(fields:[orderId],references:[id]) productId String product Product @relation(fields:[productId],references:[id]) quantity Int unitPrice Float }
+model Proposal { id String @id @default(cuid()) leadId String lead Lead @relation(fields:[leadId],references:[id]) status ProposalStatus @default(DRAFT) content String total Float? requiresHumanApproval Boolean @default(true) }
+model ContentPost { id String @id @default(cuid()) title String persona String channel String objective String keyword String cta String body String status ContentStatus @default(DRAFT) }
+model Conversation { id String @id @default(cuid()) leadId String? lead Lead? @relation(fields:[leadId],references:[id]) channel String @default("whatsapp") status String @default("open") messages WhatsappMessage[] }
+model WhatsappMessage { id String @id @default(cuid()) conversationId String conversation Conversation @relation(fields:[conversationId],references:[id]) direction String payload Json createdAt DateTime @default(now()) }
+model Campaign { id String @id @default(cuid()) name String source String status String metrics CampaignMetric[] }
+model CampaignMetric { id String @id @default(cuid()) campaignId String campaign Campaign @relation(fields:[campaignId],references:[id]) cpl Float? roas Float? ctr Float? cpm Float? cpc Float? revenue Float? createdAt DateTime @default(now()) }
+model AiAgent { id String @id @default(cuid()) name String scope String enabled Boolean @default(true) }
+model AiLog { id String @id @default(cuid()) agentId String? prompt String output String approvedByHuman Boolean @default(false) createdAt DateTime @default(now()) }
+model Setting { id String @id @default(cuid()) key String @unique value Json }
+model AuditLog { id String @id @default(cuid()) actorId String? action String resource String payload Json createdAt DateTime @default(now()) }

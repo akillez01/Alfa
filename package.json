@@ -1,0 +1,12 @@
+{
+  "name": "starconnect-sales-ai",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev:web": "npm --workspace @starconnect/web run dev",
+    "dev:api": "npm --workspace @starconnect/api run dev",
+    "build": "npm run -ws build",
+    "lint": "npm run -ws lint",
+    "seed": "npm --workspace @starconnect/database run seed"
+  }
+}
